@@ -17,6 +17,7 @@ from pathlib import Path
 
 import voluptuous as vol
 from homeassistant.components.frontend import add_extra_js_url
+from aiohttp import web
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.core import HomeAssistant
 import homeassistant.helpers.config_validation as cv
@@ -50,6 +51,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     )
     add_extra_js_url(hass, f"/{DOMAIN}/{CARD_FILE}?v={version}")
     hass.http.register_view(AutoSyncView(hass, path))
+    hass.http.register_view(AutoExportView(path))
     _LOGGER.info("Card Auto %s attiva, file Excel: %s", version, path)
     return True
 
@@ -82,6 +84,28 @@ class AutoSyncView(HomeAssistantView):
                 _LOGGER.exception("Scrittura Excel non riuscita")
                 return self.json_message(f"Scrittura non riuscita: {err}", 500)
         return self.json({"ok": True, **res})
+
+
+class AutoExportView(HomeAssistantView):
+    """GET /api/auto_card/export -> scarica il file Excel corrente."""
+
+    url = "/api/auto_card/export"
+    name = "api:auto_card:export"
+    requires_auth = True
+
+    def __init__(self, path: str) -> None:
+        self._path = path
+
+    async def get(self, request):
+        if not os.path.isfile(self._path):
+            return self.json_message("File Excel non ancora creato", 404)
+        return web.FileResponse(
+            self._path,
+            headers={
+                "Content-Disposition": 'attachment; filename="Auto.xlsx"',
+                "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            },
+        )
 
 
 # ----------------------------------------------------------------- Excel

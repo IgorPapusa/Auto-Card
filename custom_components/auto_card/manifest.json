@@ -1,12 +1,19 @@
 {
   "domain": "auto_card",
   "name": "Card Auto",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "documentation": "https://github.com/IgorPapusa/Auto-Card",
   "issue_tracker": "https://github.com/IgorPapusa/Auto-Card/issues",
-  "codeowners": ["@IgorPapusa"],
-  "dependencies": ["http", "frontend"],
-  "requirements": ["openpyxl"],
+  "codeowners": [
+    "@IgorPapusa"
+  ],
+  "dependencies": [
+    "http",
+    "frontend"
+  ],
+  "requirements": [
+    "openpyxl"
+  ],
   "iot_class": "local_push",
   "integration_type": "service"
 }

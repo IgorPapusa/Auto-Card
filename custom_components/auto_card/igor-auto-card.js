@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.0.1';
+  const VERSIONE = '1.1.0';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -11,7 +11,7 @@
     km: { n: 'Km', i: 'mdi:counter', c: '#34d399' },
   };
   const KINDS = {
-    maint: ['Tagliando', 'Gomme', 'Freni', 'Batteria', 'Cinghia', 'Altro', 'Altri'],
+    maint: ['Tagliando', 'Gomme', 'Freni', 'Batteria', 'Cinghia', 'Altro'],
     due: ['Bollo', 'Assicurazione', 'Revisione', 'Altro'],
     exp: ['Lavaggio', 'Parcheggio', 'Multa', 'Pedaggio', 'Accessori', 'Altro'],
   };
@@ -164,6 +164,27 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       if (this._s.form) this._pending = true; else this._render();
     }
 
+    async _exportXl() {
+      const btn = this._r.querySelector('[data-a="export"]');
+      if (btn) btn.disabled = true;
+      try {
+        await this._xlSend();
+        const tok = this._hass.auth && this._hass.auth.data && this._hass.auth.data.access_token;
+        const res = await fetch('/api/auto_card/export', { headers: { Authorization: 'Bearer ' + tok } });
+        if (!res.ok) throw new Error(res.status === 404 ? 'file non ancora creato' : 'HTTP ' + res.status);
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement('a');
+        a.href = url; a.download = 'Auto.xlsx';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (e) {
+        this._s.xl = { ok: false, at: new Date(), msg: 'esportazione non riuscita: ' + (e && e.message ? e.message : e) };
+        const el = this._r.querySelector('[data-xl]');
+        if (el) { el.textContent = this._xlText(); el.style.color = '#f87171'; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
     _xlText() {
       const x = this._s.xl;
       if (!x) return 'Excel: in attesa di sincronizzazione…';
@@ -414,6 +435,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       const t = e.target.closest('[data-a]');
       if (!t) return;
       const s = this._s, a = t.dataset.a, v = t.dataset.v;
+      if (a === 'export') { this._exportXl(); return; }
       if (a === 'tab') { s.tab = v; this._render(); }
       else if (a === 'mk') { s.mk = v; this._render(); }
       else if (a === 'car') { s.car = v; ls.set('iac_car', v); this._render(); }
@@ -567,6 +589,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
           '<div class="sec">Prossime scadenze</div>' + (al || '<div class="empty">Nessuna scadenza nei prossimi 3 mesi.</div>') +
           '<div class="sec">Aggiungi</div><div class="btns">' +
           ['fuel', 'maint', 'due', 'exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div>' +
+          '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
           '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div>';
       }
       if (s.tab === 'stat') return this._statBody(st);
@@ -613,7 +636,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
           else inner += '<div class="tabs">' + TABS.map(t => { const tc = { home: '#2dd4bf', fuel: '#fb923c', maint: '#facc15', due: '#f87171', exp: '#a78bfa', stat: '#38bdf8' }[t[0]]; return '<button class="tab' + (s.tab === t[0] ? ' on' : '') + '" style="' + (s.tab === t[0] ? 'background:' + tc + ';border-color:' + tc + ';color:#0b1b2b' : 'border-color:' + tc + ';color:' + tc) + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + this._body(s.car, st);
         }
       }
-      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:car-side"></ha-icon></div><div class="title">' + esc(this._c.title) + '</div>' + (this._img(s.car) ? '<img src="' + this._img(s.car) + '" style="height:56px;max-width:46%;object-fit:contain;flex:none;margin:-6px 0 -6px 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">' : '') + '</div>' + inner + '</div></ha-card>';
+      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:car-side"></ha-icon></div><div class="title">' + esc(this._c.title) + '<div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + '</div></div>' + (this._img(s.car) ? '<img src="' + this._img(s.car) + '" style="height:56px;max-width:46%;object-fit:contain;flex:none;margin:-6px 0 -6px 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">' : '') + '</div>' + inner + '</div></ha-card>';
     }
   }
 
