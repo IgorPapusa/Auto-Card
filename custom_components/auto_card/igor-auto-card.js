@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.0.0';
+  const VERSIONE = '1.0.1';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -11,7 +11,7 @@
     km: { n: 'Km', i: 'mdi:counter', c: '#34d399' },
   };
   const KINDS = {
-    maint: ['Tagliando', 'Gomme', 'Freni', 'Batteria', 'Cinghia', 'Altro'],
+    maint: ['Tagliando', 'Gomme', 'Freni', 'Batteria', 'Cinghia', 'Altro', 'Altri'],
     due: ['Bollo', 'Assicurazione', 'Revisione', 'Altro'],
     exp: ['Lavaggio', 'Parcheggio', 'Multa', 'Pedaggio', 'Accessori', 'Altro'],
   };
