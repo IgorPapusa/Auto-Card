@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.9';
+  const VERSIONE = '1.10';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -477,7 +477,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       else if (a === 'addpop') { s.addPop = !s.addPop; this._render(); }
       else if (a === 'alert') { s.alertUid = v === undefined ? t.dataset.u : v; this._render(); }
       else if (a === 'alertclose') { s.alertUid = null; this._render(); }
-      else if (a === 'alertdone') { const u = s.alertUid; s.alertUid = null; this._edit(u); }
+      else if (a === 'alertdone') { const u = s.alertUid; s.alertUid = null; const d = new Date(); const oggi = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); this._edit(u, { date: oggi }); }
       else if (a === 'gototab') { s.tab = v; s.form = null; s.addPop = false; this._render(); }
       else if (a === 'close') { this._closeForm(); }
       else if (a === 'save') this._save();
@@ -486,13 +486,13 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       else if (a === 'bpos') this._brake(v);
       else if (a === 'setup') { history.pushState(null, '', '/config/integrations/dashboard'); window.dispatchEvent(new CustomEvent('location-changed')); }
     }
-    _edit(uid) {
+    _edit(uid, ov) {
       const x = (this._s.items || []).find(i => i.uid === uid);
       if (!x || !TYPES[x.t] || x.t === 'km' && !x.km) return;
       this._openForm({ type: x.t, err: '', edit: x });
       const nm = v => v == null ? '' : String(Math.round(v * 1000) / 1000).replace('.', ',');
       const set = (n, v) => { const el = this._r.querySelector('[name=' + n + ']'); if (el && v != null) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; } };
-      set('date', x.date); set('km', nm(x.km)); set('l', nm(x.l)); set('eur', nm(x.eur)); set('note', x.note || ''); set('kind', x.kind);
+      set('date', (ov && ov.date) || x.date); set('km', nm(x.km)); set('l', nm(x.l)); set('eur', nm(x.eur)); set('note', x.note || ''); set('kind', x.kind);
       if (x.l && x.eur) set('p', nm(x.eur / x.l));
       if (x.t === 'fuel') { set('full', x.full); if (x.lv != null) { set('lvon', true); set('lvr', x.lv); set('lvw', 'dopo'); } }
       if (x.t === 'maint' && x.nkm && x.km) set('nkm', nm(x.nkm - x.km));
@@ -674,7 +674,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
         }
       }
       const _sc = (this._r.querySelector('.w') || { scrollTop: 0 }).scrollTop;
-      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:car-side"></ha-icon></div><div class="title"><span class="gtitle">Garage Auto</span>' + '<div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + '</div></div>' + (this._img(s.car) ? '<img src="' + this._img(s.car) + '" style="height:120px;max-width:46%;object-fit:contain;flex:none;margin:-18px 0 -18px 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">' : '') + '</div>' + inner + (s.addPop ? '<div class="apop"><div class="apt">Aggiungi<button class="apx" data-a="addpop">×</button></div><div class="apg">' + ['fuel','maint','due','exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="gototab" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div><button class="btn" data-a="open" data-v="addcar" style="width:100%;margin-top:8px"><ha-icon icon="mdi:car-plus"></ha-icon>Nuova auto</button></div>' : '') + (s.alertUid ? '<div class="apop"><div class="apt">Già fatta?</div><div class="apgs"><button class="btn main" data-a="alertdone" data-u="' + s.alertUid + '">Sì, già fatta</button><button class="btn" data-a="alertclose">Non ancora</button></div></div>' : '') + '</div></ha-card>';
+      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:car-side"></ha-icon></div><div class="title"><span class="gtitle">Garage Auto</span>' + '<div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + '</div></div>' + (this._img(s.car) ? '<img src="' + this._img(s.car) + '" style="height:120px;max-width:46%;object-fit:contain;flex:none;margin:-18px 0 -18px 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">' : '') + '</div>' + inner + (s.addPop ? '<div class="apop"><div class="apt">Aggiungi<button class="apx" data-a="addpop">×</button></div><div class="apg">' + ['fuel','maint','due','exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div><button class="btn" data-a="open" data-v="addcar" style="width:100%;margin-top:8px"><ha-icon icon="mdi:car-plus"></ha-icon>Nuova auto</button></div>' : '') + (s.alertUid ? '<div class="apop"><div class="apt">Già fatta?</div><div class="apgs"><button class="btn main" data-a="alertdone" data-u="' + s.alertUid + '">Sì, già fatta</button><button class="btn" data-a="alertclose">Non ancora</button></div></div>' : '') + '</div></ha-card>';
       if (this._r.querySelector('.w')) this._r.querySelector('.w').scrollTop = _sc;
     }
   }
