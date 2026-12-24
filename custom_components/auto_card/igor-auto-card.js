@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.10';
+  const VERSIONE = '1.11';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -477,7 +477,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       else if (a === 'addpop') { s.addPop = !s.addPop; this._render(); }
       else if (a === 'alert') { s.alertUid = v === undefined ? t.dataset.u : v; this._render(); }
       else if (a === 'alertclose') { s.alertUid = null; this._render(); }
-      else if (a === 'alertdone') { const u = s.alertUid; s.alertUid = null; const d = new Date(); const oggi = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); this._edit(u, { date: oggi }); }
+      else if (a === 'alertdone') { const u = s.alertUid; s.alertUid = null; const d = new Date(); const oggi = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); const it = (this._s.items || []).find(i => i.uid === u); const nuova = it && it.rep ? addMonths(oggi, it.rep) : oggi; this._edit(u, { date: nuova }); }
       else if (a === 'gototab') { s.tab = v; s.form = null; s.addPop = false; this._render(); }
       else if (a === 'close') { this._closeForm(); }
       else if (a === 'save') this._save();
