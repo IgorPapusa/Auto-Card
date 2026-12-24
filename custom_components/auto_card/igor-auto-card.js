@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.1.0';
+  const VERSIONE = '1.2.0';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -46,7 +46,7 @@
   };
 
   const CSS = `
-:host{display:block}
+:host{display:block;container-type:inline-size}
 ha-card{position:relative;background:radial-gradient(120% 80% at 0% 0%,#14395c 0%,rgba(20,57,92,0) 60%),linear-gradient(165deg,#0e2640 0%,#0a1a2e 55%,#07121f 100%);border:1px solid rgba(148,190,230,.16);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);color:#e8f6ff;overflow:hidden;-webkit-font-smoothing:antialiased}
 ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#fb923c,#fbbf24 40%,#38bdf8 100%);opacity:.9}
 .w{padding:14px}
@@ -96,6 +96,8 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .empty{color:#8fc3e6;font-size:13px;padding:8px 0}
 .grid2{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 @media(min-width:720px){.w{padding:20px}.big{font-size:42px}}
+@container (min-width:560px){.w{padding:22px}.big{font-size:46px}.grid2{grid-template-columns:repeat(3,1fr)}.btns{grid-template-columns:repeat(4,1fr)}.hero{padding:22px}}
+@container (min-width:900px){.w{padding:26px}.big{font-size:52px}.grid2{grid-template-columns:repeat(4,1fr)}}
 `;
 
   class IgorAutoCard extends HTMLElement {
@@ -116,6 +118,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       this._render();
     }
     getCardSize() { return 8; }
+    getGridOptions() { return { columns: 12, min_columns: 6, rows: 'auto' }; }
     static getStubConfig() { return {}; }
     set hass(h) {
       this._hass = h;
