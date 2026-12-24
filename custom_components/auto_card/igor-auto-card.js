@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.5.0';
+  const VERSIONE = '1.6.0';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -54,8 +54,9 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(251,146,60,.28),rgba(251,146,60,.08));border:1px solid rgba(251,146,60,.35);display:flex;align-items:center;justify-content:center;color:#fdba74;flex:none;box-shadow:0 4px 12px rgba(251,146,60,.15)}
 .title{font-size:17px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;flex:1;color:#f3f9ff}
-.title .sub{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:none;color:#8fc3e6;margin-top:2px}
-@container (min-width:560px){.title{font-size:30px;letter-spacing:.06em}.title .sub{font-size:16px}}
+.gtitle{display:inline-block;font-size:17px;font-weight:900;letter-spacing:.02em;text-transform:none;background:linear-gradient(90deg,#fb923c,#fbbf24,#34d399,#38bdf8,#a78bfa,#fb923c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gshift 6s linear infinite}
+@keyframes gshift{to{background-position:300% 0}}
+@container (min-width:560px){.gtitle{font-size:34px}}
 .chips,.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px;padding-bottom:2px}
 .chips::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
 .chip,.tab{flex:none;border:1px solid rgba(143,195,230,.3);background:rgba(255,255,255,.05);color:#cfe0f5;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -99,13 +100,14 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .grid2{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .fsplit{display:grid;grid-template-columns:1fr;gap:12px}
 .fl,.fr{min-width:0}
-@container (min-width:900px){.fsplit{grid-template-columns:3fr 2fr;gap:18px;align-items:start}.fbtns{grid-template-columns:1fr}}
+@container (min-width:900px){.fsplit{grid-template-columns:3fr 2fr;gap:18px;align-items:start}.fbtns{grid-template-columns:1fr}.btns.desk{display:grid}.madd{display:none}}
+.btns.desk{display:none}.madd{display:block}
 .split{display:grid;grid-template-columns:1fr;gap:12px}
 .pane-l,.pane-r{min-width:0}
 @media(min-width:720px){.w{padding:20px}.big{font-size:42px}}
 @container (min-width:560px){.w{padding:22px}.big{font-size:46px}.grid2{grid-template-columns:repeat(3,1fr)}.btns{grid-template-columns:repeat(4,1fr)}.hero{padding:22px}}
 @container (min-width:900px){.w{padding:26px}.big{font-size:52px}.split{grid-template-columns:3fr 2fr;gap:18px;align-items:start}.pane-l .grid2{grid-template-columns:repeat(4,1fr)}.pane-r .btns{grid-template-columns:1fr 1fr}}
-@media(min-width:720px){ha-card{display:flex;flex-direction:column;height:calc(100dvh - 96px);max-height:calc(100dvh - 96px);overflow:hidden}.w{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
+@media(min-width:720px){ha-card{display:flex;flex-direction:column;height:calc(100dvh - 130px);max-height:calc(100dvh - 130px);overflow:hidden}.w{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
 `;
 
   class IgorAutoCard extends HTMLElement {
@@ -138,6 +140,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       if (has !== this._has) { this._has = has; this._render(); }
     }
     disconnectedCallback() { this._stop(); window.removeEventListener('popstate', this._popH); }
+    _addBtns() { return ['fuel', 'maint', 'due', 'exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join(''); }
     _openForm(f) { if (!this._s.form && !this._hist) { history.pushState({ iacForm: 1 }, ''); this._hist = true; } this._s.form = f; this._render(); }
     _closeForm() { if (this._hist) { this._hist = false; history.back(); } this._s.form = null; this._render(); if (this._pending) { this._pending = false; this._sub(); } }
     _onPop() { if (!this._hist) return; this._hist = false; if (this._s.form) { this._s.form = null; this._s.tab = 'home'; this._render(); if (this._pending) { this._pending = false; this._sub(); } } }
@@ -457,6 +460,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       else if (a === 'mk') { s.mk = v; this._render(); }
       else if (a === 'car') { s.car = v; ls.set('iac_car', v); this._render(); }
       else if (a === 'open') { this._openForm({ type: v, err: '' }); }
+      else if (a === 'addmenu') { s.addOpen = !s.addOpen; this._render(); }
       else if (a === 'close') { this._closeForm(); }
       else if (a === 'save') this._save();
       else if (a === 'del') this._del(t.dataset.u);
@@ -603,8 +607,8 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
           '<div class="tile"><div class="lbl">Spesa del mese</div><div class="v">' + fEur(st.month) + '</div><div class="s">tutte le voci</div></div>' +
           '<div class="tile"><div class="lbl">Spesa dell\'anno</div><div class="v">' + fEur(st.year) + '</div><div class="s">tutte le voci</div></div>' + this._fuelTiles(st) + this._extraTiles(st) + '</div>' +
           '<div class="sec">Prossime scadenze</div>' + (al || '<div class="empty">Nessuna scadenza nei prossimi 3 mesi.</div>') +
-          '</div><div class="pane-r"><div class="sec">Aggiungi</div><div class="btns">' +
-          ['fuel', 'maint', 'due', 'exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div>' +
+          '</div><div class="pane-r"><div class="sec">Aggiungi</div><div class="btns desk">' + this._addBtns() + '</div>' +
+          '<div class="madd"><button class="btn main" style="width:100%" data-a="addmenu"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi</button>' + (this._s.addOpen ? '<div class="btns" style="margin-top:8px">' + this._addBtns() + '</div>' : '') + '</div>' +
           '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
           '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div></div>';
       }
@@ -652,7 +656,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
           else inner += '<div class="tabs">' + TABS.map(t => { const tc = { home: '#2dd4bf', fuel: '#fb923c', maint: '#facc15', due: '#f87171', exp: '#a78bfa', stat: '#38bdf8' }[t[0]]; return '<button class="tab' + (s.tab === t[0] ? ' on' : '') + '" style="' + (s.tab === t[0] ? 'background:' + tc + ';border-color:' + tc + ';color:#0b1b2b' : 'border-color:' + tc + ';color:' + tc) + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + this._body(s.car, st);
         }
       }
-      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:car-side"></ha-icon></div><div class="title">' + esc(this._c.title) + '<div class="sub">Garage Auto</div><div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + '</div></div>' + (this._img(s.car) ? '<img src="' + this._img(s.car) + '" style="height:84px;max-width:46%;object-fit:contain;flex:none;margin:-10px 0 -10px 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">' : '') + '</div>' + inner + '</div></ha-card>';
+      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:car-side"></ha-icon></div><div class="title"><span class="gtitle">Garage Auto</span>' + '<div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + '</div></div>' + (this._img(s.car) ? '<img src="' + this._img(s.car) + '" style="height:84px;max-width:46%;object-fit:contain;flex:none;margin:-10px 0 -10px 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">' : '') + '</div>' + inner + '</div></ha-card>';
     }
   }
 
