@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.3.0';
+  const VERSIONE = '1.4.0';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -95,9 +95,11 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .msg{padding:14px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px;line-height:1.5}
 .empty{color:#8fc3e6;font-size:13px;padding:8px 0}
 .grid2{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.split{display:grid;grid-template-columns:1fr;gap:12px}
+.pane-l,.pane-r{min-width:0}
 @media(min-width:720px){.w{padding:20px}.big{font-size:42px}}
 @container (min-width:560px){.w{padding:22px}.big{font-size:46px}.grid2{grid-template-columns:repeat(3,1fr)}.btns{grid-template-columns:repeat(4,1fr)}.hero{padding:22px}}
-@container (min-width:900px){.w{padding:26px}.big{font-size:52px}.grid2{grid-template-columns:repeat(4,1fr)}}
+@container (min-width:900px){.w{padding:26px}.big{font-size:52px}.split{grid-template-columns:3fr 2fr;gap:18px;align-items:start}.pane-l .grid2{grid-template-columns:repeat(4,1fr)}.pane-r .btns{grid-template-columns:1fr 1fr}}
 @media(min-width:720px){ha-card{display:flex;flex-direction:column;height:calc(100dvh - 96px);max-height:calc(100dvh - 96px);overflow:hidden}.w{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
 `;
 
@@ -584,17 +586,17 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       const s = this._s;
       if (s.tab === 'home') {
         const al = st.alerts.filter(a => (a.days != null && a.days <= 90) || (a.kmLeft != null && a.kmLeft <= 1500)).slice(0, 5).map(a => '<div class="row"><div class="ico" style="--c:' + (a.t === 'due' ? (DUEC[a.title] || '#a78bfa') : TYPES[a.t].c) + '"><ha-icon icon="' + TYPES[a.t].i + '"></ha-icon></div><div class="rm"><div class="t">' + (a.t === 'due' ? dueSpan(a.title, a.title) : esc(a.title)) + '</div><div class="s">' + esc(a.sub) + '</div></div><div class="rr ' + this._level(a) + '">' + esc(this._alertText(a)) + '</div></div>').join('');
-        return '<div class="hero"><div><div class="lbl">Km attuali</div><div class="big">' + fN(st.km) + '<small> km</small></div>' + (st.kmDate ? '<div style="font-size:12px;color:#8fc3e6;margin-top:3px">Aggiornato il ' + fDate(st.kmDate) + '</div>' : '') + '</div><button class="btn sm" data-a="open" data-v="km"><ha-icon icon="mdi:counter"></ha-icon>Aggiorna</button></div>' +
+        return '<div class="split"><div class="pane-l"><div class="hero"><div><div class="lbl">Km attuali</div><div class="big">' + fN(st.km) + '<small> km</small></div>' + (st.kmDate ? '<div style="font-size:12px;color:#8fc3e6;margin-top:3px">Aggiornato il ' + fDate(st.kmDate) + '</div>' : '') + '</div><button class="btn sm" data-a="open" data-v="km"><ha-icon icon="mdi:counter"></ha-icon>Aggiorna</button></div>' +
           '<div class="grid2">' +
           '<div class="tile"><div class="lbl">Consumo medio</div><div class="v">' + (st.cons ? fN(st.cons, 1) + ' L/100' : '–') + '</div><div class="s">' + (st.kmL ? fN(st.kmL, 1) + ' km/L' : 'servono 2 pieni') + '</div></div>' +
           '<div class="tile"><div class="lbl">Costo medio</div><div class="v">' + (st.eurL ? fN(st.eurL, 3) + ' €/L' : '–') + '</div><div class="s">carburante</div></div>' +
           '<div class="tile"><div class="lbl">Spesa del mese</div><div class="v">' + fEur(st.month) + '</div><div class="s">tutte le voci</div></div>' +
           '<div class="tile"><div class="lbl">Spesa dell\'anno</div><div class="v">' + fEur(st.year) + '</div><div class="s">tutte le voci</div></div>' + this._fuelTiles(st) + this._extraTiles(st) + '</div>' +
           '<div class="sec">Prossime scadenze</div>' + (al || '<div class="empty">Nessuna scadenza nei prossimi 3 mesi.</div>') +
-          '<div class="sec">Aggiungi</div><div class="btns">' +
+          '</div><div class="pane-r"><div class="sec">Aggiungi</div><div class="btns">' +
           ['fuel', 'maint', 'due', 'exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div>' +
           '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
-          '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div>';
+          '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div></div>';
       }
       if (s.tab === 'stat') return this._statBody(st);
       const list = st.it.filter(x => x.t === s.tab);
