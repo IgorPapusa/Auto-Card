@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.12';
+  const VERSIONE = '1.13';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -54,7 +54,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(251,146,60,.28),rgba(251,146,60,.08));border:1px solid rgba(251,146,60,.35);display:flex;align-items:center;justify-content:center;color:#fdba74;flex:none;box-shadow:0 4px 12px rgba(251,146,60,.15)}
 .title{font-size:17px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;flex:1;color:#f3f9ff}
-.chip.addtop,.addtop{background:linear-gradient(135deg,#fde2b3,#fb923c 55%,#f97316);color:#1b1206;border:1.5px solid #fdba74;box-shadow:0 0 0 2px rgba(253,186,116,.35),0 0 14px rgba(251,146,60,.55),0 4px 14px rgba(249,115,22,.4);font-weight:900}
+.chip.addtop,.addtop{background:linear-gradient(135deg,#fde2b3,#fb923c 55%,#f97316);color:#1b1206;border:1.5px solid #fdba74;box-shadow:none;font-weight:900}
 .apop{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;width:min(300px,86%);background:#12304d;border:1px solid rgba(143,195,230,.35);border-radius:18px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.55)}
 .apt{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8fc3e6;margin-bottom:10px}
 .apx{background:none;border:none;color:#e8f6ff;font-size:22px;cursor:pointer;line-height:1}
@@ -624,7 +624,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
           '<div class="tile"><div class="lbl">Costo medio</div><div class="v">' + (st.eurL ? fN(st.eurL, 3) + ' €/L' : '–') + '</div><div class="s">carburante</div></div>' +
           '<div class="tile"><div class="lbl">Spesa del mese</div><div class="v">' + fEur(st.month) + '</div><div class="s">tutte le voci</div></div>' +
           '<div class="tile"><div class="lbl">Spesa dell\'anno</div><div class="v">' + fEur(st.year) + '</div><div class="s">tutte le voci</div></div>' + this._fuelTiles(st) + this._extraTiles(st) + '</div>' +
-          '</div><div class="pane-r">' +
+          '</div><div class="pane-r"><div class="addrow"><button class="btn main addbtn" data-a="addpop"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi</button></div>' +
           
           '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
           '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div></div>';
