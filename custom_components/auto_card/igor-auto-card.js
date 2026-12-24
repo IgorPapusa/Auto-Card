@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.11';
+  const VERSIONE = '1.12';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -54,7 +54,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,rgba(251,146,60,.28),rgba(251,146,60,.08));border:1px solid rgba(251,146,60,.35);display:flex;align-items:center;justify-content:center;color:#fdba74;flex:none;box-shadow:0 4px 12px rgba(251,146,60,.15)}
 .title{font-size:17px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;flex:1;color:#f3f9ff}
-.addtop{background:linear-gradient(135deg,#fdba74,#fb923c);color:#1b1206;border-color:#fb923c;font-weight:800}
+.chip.addtop,.addtop{background:linear-gradient(135deg,#fde2b3,#fb923c 55%,#f97316);color:#1b1206;border:1.5px solid #fdba74;box-shadow:0 0 0 2px rgba(253,186,116,.35),0 0 14px rgba(251,146,60,.55),0 4px 14px rgba(249,115,22,.4);font-weight:900}
 .apop{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;width:min(300px,86%);background:#12304d;border:1px solid rgba(143,195,230,.35);border-radius:18px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.55)}
 .apt{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8fc3e6;margin-bottom:10px}
 .apx{background:none;border:none;color:#e8f6ff;font-size:22px;cursor:pointer;line-height:1}
@@ -83,11 +83,11 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .big{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#ffffff,#bfe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .big small{font-size:15px;color:#8fc3e6;-webkit-text-fill-color:#8fc3e6;font-weight:600}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.tile{--a:#38bdf8;position:relative;overflow:hidden;padding:11px 12px 11px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));border:1px solid rgba(148,190,230,.14);box-shadow:0 3px 10px rgba(0,0,0,.18)}
-.tile::before{content:'';position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--a)}
+.tile{--a:#38bdf8;position:relative;overflow:hidden;padding:7px 10px 7px 14px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));border:1px solid rgba(148,190,230,.14);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.tile::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--a)}
 .grid2 .tile:nth-child(6n+1){--a:#34d399}.grid2 .tile:nth-child(6n+2){--a:#fbbf24}.grid2 .tile:nth-child(6n+3){--a:#f87171}.grid2 .tile:nth-child(6n+4){--a:#a78bfa}.grid2 .tile:nth-child(6n+5){--a:#fb923c}
 .tile .lbl{font-size:10.5px}
-.tile .v{font-size:21px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tile .v{font-size:18px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .tile .s{font-size:11px;color:#8fc3e6;margin-top:1px}
 .sec{display:flex;align-items:center;gap:10px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#8fc3e6;font-weight:800;margin:16px 0 8px}
 .sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(148,190,230,.28),rgba(148,190,230,0))}
@@ -618,13 +618,13 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       const s = this._s;
       if (s.tab === 'home') {
         const al = st.alerts.filter(a => (a.days != null && a.days <= 90) || (a.kmLeft != null && a.kmLeft <= 1500)).slice(0, 5).map(a => '<div class="row" data-a="alert" data-u="' + a.uid + '" style="cursor:pointer"><div class="ico' + ((a.days != null && a.days <= 7) || (a.kmLeft != null && a.kmLeft <= 1500) ? ' blink' : '') + '" style="--c:' + (a.t === 'due' ? (DUEC[a.title] || '#a78bfa') : TYPES[a.t].c) + '"><ha-icon icon="' + TYPES[a.t].i + '"></ha-icon></div><div class="rm"><div class="t">' + (a.t === 'due' ? dueSpan(a.title, a.title) : esc(a.title)) + '</div><div class="s">' + esc(a.sub) + '</div></div><div class="rr ' + this._level(a) + '">' + esc(this._alertText(a)) + '</div></div>').join('');
-        return '<div class="split"><div class="pane-l"><div class="hero"><div><div class="lbl">Km attuali</div><div class="big">' + fN(st.km) + '<small> km</small></div>' + (st.kmDate ? '<div style="font-size:12px;color:#8fc3e6;margin-top:3px">Aggiornato il ' + fDate(st.kmDate) + '</div>' : '') + '</div><button class="btn sm" data-a="open" data-v="km"><ha-icon icon="mdi:counter"></ha-icon>Aggiorna</button></div>' +
+        return '<div class="sec">Prossime scadenze</div>' + (al || '<div class="empty">Nessuna scadenza nei prossimi 3 mesi.</div>') + '<div class="split"><div class="pane-l"><div class="hero"><div><div class="lbl">Km attuali</div><div class="big">' + fN(st.km) + '<small> km</small></div>' + (st.kmDate ? '<div style="font-size:12px;color:#8fc3e6;margin-top:3px">Aggiornato il ' + fDate(st.kmDate) + '</div>' : '') + '</div><button class="btn sm" data-a="open" data-v="km"><ha-icon icon="mdi:counter"></ha-icon>Aggiorna</button></div>' +
           '<div class="grid2">' +
           '<div class="tile"><div class="lbl">Consumo medio</div><div class="v">' + (st.cons ? fN(st.cons, 1) + ' L/100' : '–') + '</div><div class="s">' + (st.kmL ? fN(st.kmL, 1) + ' km/L' : 'servono 2 pieni') + '</div></div>' +
           '<div class="tile"><div class="lbl">Costo medio</div><div class="v">' + (st.eurL ? fN(st.eurL, 3) + ' €/L' : '–') + '</div><div class="s">carburante</div></div>' +
           '<div class="tile"><div class="lbl">Spesa del mese</div><div class="v">' + fEur(st.month) + '</div><div class="s">tutte le voci</div></div>' +
           '<div class="tile"><div class="lbl">Spesa dell\'anno</div><div class="v">' + fEur(st.year) + '</div><div class="s">tutte le voci</div></div>' + this._fuelTiles(st) + this._extraTiles(st) + '</div>' +
-          '</div><div class="pane-r"><div class="addrow"><button class="btn main addbtn" data-a="addpop"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi</button></div><div class="sec">Prossime scadenze</div>' + (al || '<div class="empty">Nessuna scadenza nei prossimi 3 mesi.</div>') +
+          '</div><div class="pane-r">' +
           
           '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
           '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div></div>';
