@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.2.0';
+  const VERSIONE = '1.3.0';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -98,6 +98,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 @media(min-width:720px){.w{padding:20px}.big{font-size:42px}}
 @container (min-width:560px){.w{padding:22px}.big{font-size:46px}.grid2{grid-template-columns:repeat(3,1fr)}.btns{grid-template-columns:repeat(4,1fr)}.hero{padding:22px}}
 @container (min-width:900px){.w{padding:26px}.big{font-size:52px}.grid2{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:720px){ha-card{display:flex;flex-direction:column;height:calc(100dvh - 96px);max-height:calc(100dvh - 96px);overflow:hidden}.w{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
 `;
 
   class IgorAutoCard extends HTMLElement {
