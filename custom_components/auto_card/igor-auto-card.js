@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.19';
+  const VERSIONE = '1.20';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -80,7 +80,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .tab{border-radius:10px;font-size:12px;padding:6px 10px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}
 input[type=date]::-webkit-calendar-picker-indicator{display:none}
-@container (min-width:900px){.tab{padding:14px 10px;font-size:14px}.fsplit{max-width:50%;margin:0 auto}}
+@container (min-width:900px){.tabs{width:50%;margin-right:auto}.tab{padding:9px 10px;font-size:13px}.fsplit{max-width:50%;margin:0 auto}}
 .cw{display:none}
 @container (min-width:900px){.cw{display:block}.statch{display:none}}
 .tab{white-space:nowrap;text-align:center;min-width:0}
@@ -285,17 +285,21 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       let lastKm = null;
       keys.forEach(k => { const a = agg[k]; if (a.km != null) { if (lastKm != null && a.km > lastKm && a.l > 0) a.cons = a.l * 100 / (a.km - lastKm); lastKm = a.km; } });
       const maxE = Math.max(1, ...keys.map(k => agg[k].eur));
+      const maxC = Math.max(1, ...keys.map(k => agg[k].cons || 0));
       const cols = keys.map(k => {
-        const a = agg[k], h = Math.round(a.eur / maxE * 100);
+        const a = agg[k], h = Math.round(a.eur / maxE * 100), hc = a.cons != null ? Math.round(a.cons / maxC * 100) : 0;
         const lab = mode === 'year' ? k : parseYmd(k + '-01').toLocaleDateString('it-IT', { month: 'short' });
         return '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%">' +
-          '<div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0"><div title="' + fEur(a.eur) + '" style="width:100%;max-width:38px;height:' + h + '%;min-height:' + (a.eur ? 3 : 0) + 'px;background:linear-gradient(180deg,#fdba74,#f97316);border-radius:6px 6px 0 0"></div></div>' +
+          '<div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;min-height:0">' +
+          '<div title="Costo ' + fEur(a.eur) + '" style="flex:1;max-width:18px;height:' + h + '%;min-height:' + (a.eur ? 3 : 0) + 'px;background:linear-gradient(180deg,#fdba74,#f97316);border-radius:5px 5px 0 0"></div>' +
+          '<div title="Consumo ' + (a.cons != null ? fN(a.cons, 1) : '–') + ' L/100 km" style="flex:1;max-width:18px;height:' + hc + '%;min-height:' + (a.cons != null ? 3 : 0) + 'px;background:linear-gradient(180deg,#5eead4,#0d9488);border-radius:5px 5px 0 0"></div>' +
+          '</div>' +
           '<div style="font-size:10px;color:#cfe0f5;margin-top:4px">' + lab + '</div>' +
-          '<div style="font-size:10px;color:#fb923c;margin-top:2px;font-weight:700">' + (a.cons != null ? fN(a.cons, 1) : '–') + '</div></div>';
+          '<div style="font-size:10px;color:#5eead4;margin-top:2px;font-weight:700">' + (a.cons != null ? fN(a.cons, 1) : '–') + '</div></div>';
       }).join('');
       const btn = (v, t) => '<button class="chip" style="font-size:11px;padding:4px 9px;' + (mode === v ? 'background:#fb923c;color:#1b1206' : '') + '" data-a="chartmode" data-v="' + v + '">' + t + '</button>';
       return '<div class="sec" style="display:flex;align-items:center;gap:8px">Consumo e costo<span style="margin-left:auto;display:flex;gap:6px">' + btn('month', 'Mensile') + btn('year', 'Annuale') + '</span></div>' +
-        '<div class="empty" style="font-size:11px;margin-bottom:6px">Barre: costo totale · sotto il mese: consumo L/100 km (stima)</div>' +
+        '<div class="empty" style="font-size:11px;margin-bottom:6px">Arancio: costo totale · Verde: consumo medio L/100 km (stima)</div>' +
         '<div style="display:flex;align-items:flex-end;gap:4px;height:220px;padding:6px 2px 0">' + cols + '</div>';
     }
     _stats(car) {
