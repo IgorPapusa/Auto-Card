@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.18';
+  const VERSIONE = '1.19';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -288,14 +288,14 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       const cols = keys.map(k => {
         const a = agg[k], h = Math.round(a.eur / maxE * 100);
         const lab = mode === 'year' ? k : parseYmd(k + '-01').toLocaleDateString('it-IT', { month: 'short' });
-        return '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">' +
-          '<div style="font-size:10px;color:#8fc3e6;margin-bottom:3px">' + (a.cons != null ? fN(a.cons, 1) : '–') + '</div>' +
-          '<div title="' + fEur(a.eur) + '" style="width:100%;max-width:38px;height:' + h + '%;min-height:' + (a.eur ? 3 : 0) + 'px;background:linear-gradient(180deg,#fdba74,#f97316);border-radius:6px 6px 0 0"></div>' +
-          '<div style="font-size:10px;color:#cfe0f5;margin-top:4px">' + lab + '</div></div>';
+        return '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%">' +
+          '<div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0"><div title="' + fEur(a.eur) + '" style="width:100%;max-width:38px;height:' + h + '%;min-height:' + (a.eur ? 3 : 0) + 'px;background:linear-gradient(180deg,#fdba74,#f97316);border-radius:6px 6px 0 0"></div></div>' +
+          '<div style="font-size:10px;color:#cfe0f5;margin-top:4px">' + lab + '</div>' +
+          '<div style="font-size:10px;color:#fb923c;margin-top:2px;font-weight:700">' + (a.cons != null ? fN(a.cons, 1) : '–') + '</div></div>';
       }).join('');
       const btn = (v, t) => '<button class="chip" style="font-size:11px;padding:4px 9px;' + (mode === v ? 'background:#fb923c;color:#1b1206' : '') + '" data-a="chartmode" data-v="' + v + '">' + t + '</button>';
       return '<div class="sec" style="display:flex;align-items:center;gap:8px">Consumo e costo<span style="margin-left:auto;display:flex;gap:6px">' + btn('month', 'Mensile') + btn('year', 'Annuale') + '</span></div>' +
-        '<div class="empty" style="font-size:11px;margin-bottom:6px">Barre: costo totale · numero sopra: consumo L/100 km (stima)</div>' +
+        '<div class="empty" style="font-size:11px;margin-bottom:6px">Barre: costo totale · sotto il mese: consumo L/100 km (stima)</div>' +
         '<div style="display:flex;align-items:flex-end;gap:4px;height:220px;padding:6px 2px 0">' + cols + '</div>';
     }
     _stats(car) {
@@ -594,6 +594,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
         Object.assign(d, { kind: val('kind'), km, eur, note: val('note') });
       }
       if (err) { f.err = err; this._render(); return; }
+      if (type === 'km' && !f.edit && km != null && km === this._stats(car).km) { s.form = null; this._render(); return; }
       const label = f.type === 'addcar' ? 'Auto aggiunta' : TYPES[type].n + (d.kind ? ' · ' + d.kind : '') + (eur != null ? ' · ' + fEur(eur) : '');
       const correction = type === 'km' && !f.edit ? s.items.filter(x => x.t === 'km' && x.car === car && x.date === date).sort((a, b) => String(b.uid || '').localeCompare(String(a.uid || '')))[0] : null;
       const edit = f.edit || correction;
