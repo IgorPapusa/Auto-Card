@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.20';
+  const VERSIONE = '1.21';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -284,23 +284,56 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       fuel.forEach(f => { const k = keyOf(f.date); if (agg[k]) { agg[k].l += f.l; agg[k].km = f.km; } });
       let lastKm = null;
       keys.forEach(k => { const a = agg[k]; if (a.km != null) { if (lastKm != null && a.km > lastKm && a.l > 0) a.cons = a.l * 100 / (a.km - lastKm); lastKm = a.km; } });
-      const maxE = Math.max(1, ...keys.map(k => agg[k].eur));
-      const maxC = Math.max(1, ...keys.map(k => agg[k].cons || 0));
-      const cols = keys.map(k => {
-        const a = agg[k], h = Math.round(a.eur / maxE * 100), hc = a.cons != null ? Math.round(a.cons / maxC * 100) : 0;
+      const W = 640, H = 240, pl = 48, pr = 52, pt = 18, pb = 30;
+      const w = W - pl - pr, h = H - pt - pb;
+      const maxE = Math.max(1, ...keys.map(k => agg[k].eur)) * 1.15;
+      const cv = keys.map(k => agg[k].cons).filter(v => v != null);
+      let minC = cv.length ? Math.min(...cv) * 0.9 : 0;
+      let maxC = cv.length ? Math.max(...cv) * 1.1 : 1;
+      if (maxC <= minC) maxC = minC + 1;
+      const slot = w / keys.length, bw = slot * 0.5;
+      const xm = i => pl + slot * i + slot / 2;
+      const yE = v => pt + h - v / maxE * h;
+      const yC = v => pt + h - (v - minC) / (maxC - minC) * h;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">';
+      for (let t = 0; t <= 4; t++) {
+        const v = maxE / 1.15 * t / 4, y = yE(v);
+        svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="#ffffff22"/>';
+        svg += '<text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="#fb923c">' + Math.round(v) + '€</text>';
+        const vc = minC + (maxC - minC) * t / 4;
+        svg += '<text x="' + (W - pr + 6) + '" y="' + (yC(vc) + 4) + '" font-size="11" fill="#5eead4">' + fN(vc, 1) + '</text>';
+      }
+      keys.forEach((k, i) => {
+        const a = agg[k];
+        if (a.eur > 0) {
+          const y = yE(a.eur);
+          svg += '<rect x="' + (xm(i) - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + (pt + h - y) + '" rx="3" fill="url(#gC)"><title>Costo ' + fEur(a.eur) + '</title></rect>';
+        }
+      });
+      let seg = [];
+      const segs = [];
+      keys.forEach((k, i) => {
+        const c = agg[k].cons;
+        if (c == null) { if (seg.length) segs.push(seg); seg = []; }
+        else seg.push([xm(i), yC(c), c]);
+      });
+      if (seg.length) segs.push(seg);
+      segs.forEach(s => {
+        if (s.length > 1) svg += '<polyline points="' + s.map(p => p[0] + ',' + p[1]).join(' ') + '" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/>';
+        s.forEach(p => {
+          svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#5eead4"><title>Consumo ' + fN(p[2], 1) + ' L/100 km</title></circle>';
+          svg += '<text x="' + p[0] + '" y="' + (p[1] - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#5eead4">' + fN(p[2], 1) + '</text>';
+        });
+      });
+      keys.forEach((k, i) => {
         const lab = mode === 'year' ? k : parseYmd(k + '-01').toLocaleDateString('it-IT', { month: 'short' });
-        return '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%">' +
-          '<div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;min-height:0">' +
-          '<div title="Costo ' + fEur(a.eur) + '" style="flex:1;max-width:18px;height:' + h + '%;min-height:' + (a.eur ? 3 : 0) + 'px;background:linear-gradient(180deg,#fdba74,#f97316);border-radius:5px 5px 0 0"></div>' +
-          '<div title="Consumo ' + (a.cons != null ? fN(a.cons, 1) : '–') + ' L/100 km" style="flex:1;max-width:18px;height:' + hc + '%;min-height:' + (a.cons != null ? 3 : 0) + 'px;background:linear-gradient(180deg,#5eead4,#0d9488);border-radius:5px 5px 0 0"></div>' +
-          '</div>' +
-          '<div style="font-size:10px;color:#cfe0f5;margin-top:4px">' + lab + '</div>' +
-          '<div style="font-size:10px;color:#5eead4;margin-top:2px;font-weight:700">' + (a.cons != null ? fN(a.cons, 1) : '–') + '</div></div>';
-      }).join('');
+        svg += '<text x="' + xm(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#cfe0f5">' + lab + '</text>';
+      });
+      svg += '<defs><linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs></svg>';
       const btn = (v, t) => '<button class="chip" style="font-size:11px;padding:4px 9px;' + (mode === v ? 'background:#fb923c;color:#1b1206' : '') + '" data-a="chartmode" data-v="' + v + '">' + t + '</button>';
       return '<div class="sec" style="display:flex;align-items:center;gap:8px">Consumo e costo<span style="margin-left:auto;display:flex;gap:6px">' + btn('month', 'Mensile') + btn('year', 'Annuale') + '</span></div>' +
-        '<div class="empty" style="font-size:11px;margin-bottom:6px">Arancio: costo totale · Verde: consumo medio L/100 km (stima)</div>' +
-        '<div style="display:flex;align-items:flex-end;gap:4px;height:220px;padding:6px 2px 0">' + cols + '</div>';
+        '<div class="empty" style="font-size:11px;margin-bottom:6px">Barre arancio: costo totale (€) · Linea verde: consumo medio L/100 km (stima)</div>' +
+        '<div style="padding:6px 2px 0">' + svg + '</div>';
     }
     _stats(car) {
       const it = this._s.items.filter(x => x.car === car);
