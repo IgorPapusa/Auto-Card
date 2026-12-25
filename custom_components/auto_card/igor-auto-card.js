@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.17';
+  const VERSIONE = '1.18';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -81,6 +81,8 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}
 input[type=date]::-webkit-calendar-picker-indicator{display:none}
 @container (min-width:900px){.tab{padding:14px 10px;font-size:14px}.fsplit{max-width:50%;margin:0 auto}}
+.cw{display:none}
+@container (min-width:900px){.cw{display:block}.statch{display:none}}
 .tab{white-space:nowrap;text-align:center;min-width:0}
 .tab.on{background:rgba(96,165,250,.22);border-color:#60a5fa;color:#fff}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 14px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(255,255,255,.03) 70%);border:1px solid rgba(148,190,230,.2);margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -515,6 +517,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       else if (a === 'mk') { s.mk = v; this._render(); }
       else if (a === 'car') { s.car = v; ls.set('iac_car', v); this._render(); }
       else if (a === 'chartmode') { this._s.chart = v; this._render(); }
+      else if (a === 'fmode') { this._s.fmode = v; this._render(); }
       else if (a === 'swcar') { const cl = this._cars(); if (cl.length > 1) { const i = cl.indexOf(s.car); s.car = cl[(i + 1) % cl.length]; ls.set('iac_car', s.car); this._render(); } }
       else if (a === 'open') { s.addPop = false; this._openForm({ type: v, err: '' }); }
       else if (a === 'addpop') { s.addPop = !s.addPop; this._render(); }
@@ -667,10 +670,11 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
           '<div class="tile"><div class="lbl">Costo medio</div><div class="v">' + (st.eurL ? fN(st.eurL, 3) + ' €/L' : '–') + '</div><div class="s">carburante</div></div>' +
           '<div class="tile"><div class="lbl">Spesa del mese</div><div class="v">' + fEur(st.month) + '</div><div class="s">tutte le voci</div></div>' +
           '<div class="tile"><div class="lbl">Spesa dell\'anno</div><div class="v">' + fEur(st.year) + '</div><div class="s">tutte le voci</div></div>' + this._fuelTiles(st) + this._extraTiles(st) + '</div>' +
+          '</div><div class="pane-r"><div class="cw">' + this._chart(this._s.car) + '</div>' +
           '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
-          '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div><div class="pane-r">' + this._chart(this._s.car) + '</div></div>';
+          '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div></div>';
       }
-      if (s.tab === 'stat') return this._statBody(st);
+      if (s.tab === 'stat') return '<div class="statch">' + this._chart(s.car) + '</div>' + this._statBody(st);
       const list = st.it.filter(x => x.t === s.tab);
       const add = '<button class="btn main" style="width:100%;margin-bottom:8px" data-a="open" data-v="' + s.tab + '"><ha-icon icon="mdi:plus"></ha-icon>' + TYPES[s.tab].n + '</button>';
       if (s.tab === 'due') {
@@ -687,8 +691,9 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
         return add + '<div class="sec">Attuali</div>' + (cur.map(rowDue).join('') || '<div class="empty">Nessuna scadenza nei prossimi 3 mesi.</div>') + (hid > 0 ? '<div class="empty" style="font-size:12px">' + hid + ' scadenze oltre 3 mesi nascoste</div>' : '') + (rest.length ? '<div class="sec">Storico</div>' + rest.map(x => this._row(x)).join('') : '');
       }
       if (s.tab === 'maint') return add + this._maintBody(list, st);
-      { let cm = '', out = ''; const grp = {}; list.forEach(x => { const k = x.date.slice(0, 7); (grp[k] = grp[k] || []).push(x); });
-        list.forEach(x => { const k = x.date.slice(0, 7); if (k !== cm) { cm = k; const g = grp[k], eu = g.reduce((a, y) => a + (y.eur || 0), 0), li = g.reduce((a, y) => a + (y.l || 0), 0); const mc = MC[+x.date.slice(5, 7)] || '#fb923c'; const nm = parseYmd(x.date).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }); out += '<div style="display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,' + mc + '47,' + mc + '0a);border-left:4px solid ' + mc + '"><b style="text-transform:capitalize;color:' + mc + ';font-size:14px">' + nm + '</b><span style="margin-left:auto;color:#8fc3e6;font-size:12px;font-weight:600">' + g.length + ' voci' + (li ? ' · ' + fN(li, 1) + ' L' : '') + (eu ? ' · ' + fEur(eu) : '') + '</span></div>'; } out += this._row(x, st); });
+      { const fb = (v, t) => '<button class="chip" style="font-size:11px;padding:4px 9px;' + ((this._s.fmode || 'month') === v ? 'background:#fb923c;color:#1b1206' : '') + '" data-a="fmode" data-v="' + v + '">' + t + '</button>';
+        let cm = '', out = '<div style="display:flex;gap:6px;margin-bottom:8px">' + fb('month', 'Mensile') + fb('year', 'Annuale') + '</div>'; const grp = {}; list.forEach(x => { const k = (this._s.fmode === 'year' ? x.date.slice(0, 4) : x.date.slice(0, 7)); (grp[k] = grp[k] || []).push(x); });
+        list.forEach(x => { const k = (this._s.fmode === 'year' ? x.date.slice(0, 4) : x.date.slice(0, 7)); if (k !== cm) { cm = k; const g = grp[k], eu = g.reduce((a, y) => a + (y.eur || 0), 0), li = g.reduce((a, y) => a + (y.l || 0), 0); const mc = this._s.fmode === 'year' ? '#fb923c' : (MC[+x.date.slice(5, 7)] || '#fb923c'); const nm = this._s.fmode === 'year' ? x.date.slice(0, 4) : parseYmd(x.date).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }); out += '<div style="display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,' + mc + '47,' + mc + '0a);border-left:4px solid ' + mc + '"><b style="text-transform:capitalize;color:' + mc + ';font-size:14px">' + nm + '</b><span style="margin-left:auto;color:#8fc3e6;font-size:12px;font-weight:600">' + g.length + ' voci' + (li ? ' · ' + fN(li, 1) + ' L' : '') + (eu ? ' · ' + fEur(eu) : '') + '</span></div>'; } out += this._row(x, st); });
         return add + (out || '<div class="empty">Ancora nessuna voce.</div>'); }
     }
 
