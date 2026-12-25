@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.28';
+  const VERSIONE = '1.29';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -135,7 +135,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
 .pane-l,.pane-r{min-width:0}
 @media(min-width:720px){.w{padding:20px}.big{font-size:42px}}
 @container (min-width:560px){.w{padding:22px}.big{font-size:46px}.grid2{grid-template-columns:repeat(3,1fr)}.btns{grid-template-columns:repeat(4,1fr)}.hero{padding:22px}}
-@container (min-width:900px){.w{padding:18px 26px 26px}.head{margin-top:-10px;margin-bottom:4px}.carimg{height:230px;max-width:100%;width:auto}.side{width:50%;flex:0 0 50%;margin:-51px 0 -51px 0}.big{font-size:52px}.split{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.pane-l .grid2{grid-template-columns:repeat(4,1fr)}.pane-r .btns{grid-template-columns:1fr 1fr}}
+@container (min-width:900px){.w{padding:18px 26px 26px}.head{margin-top:-10px;margin-bottom:4px}.carimg{height:230px;max-width:100%;width:auto}.side{width:50%;flex:0 0 50%;margin:-2px 0 -100px 0}.big{font-size:52px}.split{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.pane-l .grid2{grid-template-columns:repeat(4,1fr)}.pane-r .btns{grid-template-columns:1fr 1fr}}
 @media(min-width:720px){ha-card{display:flex;flex-direction:column;height:calc(100dvh - 110px);max-height:calc(100dvh - 110px);overflow:hidden}.w{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
 `;
 
