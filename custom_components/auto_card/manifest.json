@@ -1,7 +1,7 @@
 {
   "domain": "auto_card",
   "name": "Card Auto",
-  "version": "1.20",
+  "version": "1.23",
   "documentation": "https://github.com/IgorPapusa/Auto-Card",
   "issue_tracker": "https://github.com/IgorPapusa/Auto-Card/issues",
   "codeowners": [
