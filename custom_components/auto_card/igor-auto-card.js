@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.15';
+  const VERSIONE = '1.16';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -79,6 +79,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .chip.on{background:#fb923c;border-color:#fb923c;color:#1b1206}
 .tab{border-radius:10px;font-size:12px;padding:6px 10px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}
+input[type=date]::-webkit-calendar-picker-indicator{display:none}
 .tab{white-space:nowrap;text-align:center;min-width:0}
 .tab.on{background:rgba(96,165,250,.22);border-color:#60a5fa;color:#fff}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 14px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(255,255,255,.03) 70%);border:1px solid rgba(148,190,230,.2);margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -583,7 +584,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
       const kmv = st && st.km ? st.km : '';
       let h = '';
       if (f.type === 'addcar') h = inp('Nome auto', 'name', 'Es. Panda') + dec('Km attuali', 'km', '0') + dt('Data', 'date', today);
-      else if (f.type === 'km') h = inp('Km attuali', 'km', '', kmv, 'inputmode="numeric"') + dt('Data', 'date', today);
+      else if (f.type === 'km') h = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + inp('Km attuali', 'km', '', kmv, 'inputmode="numeric"') + dt('Data', 'date', today) + '</div>';
       else if (f.type === 'fuel') h = dt('Data', 'date', today) + dec('Km', 'km', '', kmv) + dec('Litri', 'l', '0,00') + dec('Prezzo €/L', 'p', '0,000') + dec('Importo €', 'eur', '0,00') + '<div data-info style="margin:-2px 0 8px;color:#8fc3e6;font-size:12px">' + (this._tank(car) ? 'Serbatoio ' + this._tank(car) + ' L' : '') + '</div>' +
         '<label class="chk"><input type="checkbox" name="full" checked> Pieno (serve per il consumo medio)</label>' + '<div data-g="lvl" style="display:none">' + '<label class="chk"><input type="checkbox" name="lvon"> Imposta livello del serbatoio (se non pieno)</label>' + sel('Livello serbatoio riferito a', 'lvw', ['dopo', 'prima']) + '<label class="f"><span>Livello <b data-lvinfo style="color:#34d399;font-size:14px"></b></span><input name="lvr" type="range" min="0" max="100" step="1" value="90" style="width:100%;box-sizing:border-box;margin:6px 0"></label></div>' + inp('Note', 'note', 'Facoltative');
       else if (f.type === 'maint') h = sel('Tipo', 'kind', KINDS.maint) + '<div data-g="tyre" style="display:' + (KINDS.maint[0] === 'Gomme' ? '' : 'none') + '">' + sel('Gomme montate', 'tyre', ['', 'Invernali', 'Estive', '4 Stagioni']) + '<label class="chk"><input type="checkbox" name="swap"> Invertito gomme</label></div>' + '<div data-g="brake" style="display:none">' + '<div class="sec">Lato montaggio</div><input type="hidden" name="bpos" value=""><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">' + [['Anteriori', 'Anteriori', 1, 0], ['Posteriori', 'Posteriori', 0, 1], ['Tutte', 'Tutte', 1, 1]].map(b => '<button type="button" data-a="bpos" data-v="' + b[0] + '" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:1.5px solid rgba(143,195,230,.25);background:rgba(255,255,255,.04);color:#fff;font-size:11px;font-weight:600;line-height:1.2;text-align:center"><span style="font-size:13px;font-weight:800;color:#fb923c">' + b[1] + '</span><div style="position:relative;width:96px;height:46px"><img src="' + CARIMG + '" style="width:100%;height:100%;object-fit:contain">' + [[75, b[2]], [22, b[3]]].map(w => w[1] ? ['10', '90'].map(y => '<span style="position:absolute;left:' + w[0] + '%;top:' + y + '%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fb923c;box-shadow:0 0 0 3px rgba(251,146,60,.4)"></span>').join('') : '').join('') + '</div><div style="display:flex;justify-content:space-between;width:96px;font-size:8px;font-weight:700;color:#8fc3e6"><span>DIETRO</span><span>DAVANTI</span></div></button>').join('') + '</div></div>' + '<div data-g="altro" style="display:none">' + inp('Nome intervento', 'cname', 'Es. Cambio tergicristalli') + '</div>' + '<div data-g="parts" style="display:' + (KINDS.maint[0] === 'Tagliando' ? '' : 'none') + '"><div class="sec">Cosa è stato cambiato</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px">' + PARTS.map((p, i) => '<label class="chk"><input type="checkbox" name="pt' + i + '"> ' + p + '</label>').join('') + '</div></div>' + dt('Data', 'date', today) + dec('Km', 'km', '', kmv) + dec('Importo €', 'eur', '0,00') +
@@ -673,7 +674,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
         else if (!cars.length) inner = '<div class="msg">Nessuna auto registrata. Aggiungi la prima per iniziare.</div><div style="height:8px"></div><button class="btn main" style="width:100%" data-a="open" data-v="addcar"><ha-icon icon="mdi:car-plus"></ha-icon>Aggiungi auto</button>';
         else {
           const st = this._stats(s.car);
-          inner = '<div class="chips">' + '' + '<button class="chip addcar" data-a="open" data-v="addcar">+ Auto</button><button class="chip addtop" data-a="addpop">+ Aggiungi</button></div>';
+          inner = '<div class="chips">' + '' + '<button class="chip addcar" data-a="open" data-v="addcar">+ Auto</button>' + (s.form ? '' : '<button class="chip addtop" data-a="addpop">+ Aggiungi</button>') + '</div>';
           if (s.form) inner += this._formHtml(s.car, st);
           else inner += '<div class="tabs">' + TABS.map(t => { const tc = { home: '#2dd4bf', fuel: '#fb923c', maint: '#facc15', due: '#f87171', exp: '#a78bfa', stat: '#38bdf8' }[t[0]]; return '<button class="tab' + (s.tab === t[0] ? ' on' : '') + '" style="' + (s.tab === t[0] ? 'background:' + tc + ';border-color:' + tc + ';color:#0b1b2b' : 'border-color:' + tc + ';color:' + tc) + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + this._body(s.car, st);
         }
