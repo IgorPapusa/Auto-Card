@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.29';
+  const VERSIONE = '1.30';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -88,6 +88,18 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 @container (max-width:899px){.swbtn2{display:none}.tcambm{display:inline-flex;align-items:center;gap:4px}}
 input[type=date]::-webkit-calendar-picker-indicator{display:none}
 @container (min-width:900px){.tabs{width:50%;margin-right:auto;grid-template-columns:repeat(4,1fr)}.tspace{display:block}.tcamb{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-color:#34d399;background:linear-gradient(135deg,#6ee7b7,#10b981);color:#06281c;font-weight:800;box-shadow:0 3px 10px rgba(16,185,129,.3)}.swbtn2{display:none}.tab{padding:9px 10px;font-size:13px}.fsplit{max-width:50%;margin:0 auto}}
+.gear{background:none;border:none;color:#8fc3e6;cursor:pointer;padding:0 0 0 6px;vertical-align:middle;line-height:0}
+.gear ha-icon{--mdc-icon-size:16px}
+.tpanel{border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:4px 12px 10px;margin-bottom:10px}
+.chip.on{background:#fb923c;color:#1b1206;border-color:#fb923c}
+ha-card.light{background:#f4f8fc;color:#10243a;border-color:#c7d8e8;box-shadow:0 8px 24px rgba(30,60,100,.12)}
+.light .title{color:#10243a}
+.light .lbl,.light .sec,.light .empty,.light .chip,.light .tab,.light .btn{color:#244a6b}
+.light .chip,.light .tab,.light .btn,.light .hero,.light .tile,.light .apop,.light .msg{background:#ffffff !important;border-color:#c7d8e8 !important}
+.light .big{background:none;-webkit-text-fill-color:#10243a;color:#10243a}
+.light .tpanel{border-color:#c7d8e8}
+ha-card.custom{background:var(--iac-bg) !important;color:var(--iac-fg)}
+.custom .title,.custom .lbl,.custom .sec,.custom .empty,.custom .big{color:var(--iac-fg);-webkit-text-fill-color:var(--iac-fg)}
 .cw{display:none}
 @container (min-width:900px){.cw{display:block}.statch{display:none}}
 .tab{white-space:nowrap;text-align:center;min-width:0}
@@ -148,6 +160,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       window.addEventListener('popstate', this._popH);
       this._s = { tab: 'home', form: null, items: [], ready: false, mk: 'Tutti', err: '', car: ls.get('iac_car', null) };
       this._r.addEventListener('click', e => this._click(e));
+      this._r.addEventListener('change', e => { if (e.target && e.target.id === 'tcol') { const th = this._th(); th.bg = e.target.value; ls.set('iac_theme', th); this._render(); } });
       this._r.addEventListener('input', e => this._calc(e));
       { let sw = null;
         this._r.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('[data-sw]'); if (!b) return; const row = b.closest('.row'); let tr = null; if (row) { row.style.isolation = 'isolate'; row.style.position = row.style.position || 'relative'; tr = document.createElement('div'); tr.style.cssText = 'position:absolute;top:0;bottom:0;right:0;width:0;border-radius:14px;background:linear-gradient(270deg,#ef4444,rgba(248,113,113,.55));z-index:-1;pointer-events:none'; row.insertBefore(tr, row.firstChild); } b.style.transition = 'none'; b.style.zIndex = '2'; sw = { b, tr, row, x: e.clientX, u: b.dataset.u, dx: 0, th: row ? Math.max(90, row.offsetWidth * 0.55) : 90 }; try { b.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -552,11 +565,24 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       return p.join(' · ');
     }
 
+    _th() { const t = ls.get('iac_theme', {}); return t && typeof t === 'object' ? t : {}; }
+    _fg(hex) { const n = parseInt(hex.slice(1), 16); const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#10243a' : '#e8f6ff'; }
+    _tpanel() {
+      const th = this._th();
+      const dark = th.mode !== 'light';
+      return '<div class="tpanel"><div class="sec">Aspetto</div>' +
+        '<div class="chips"><button class="chip' + (dark ? ' on' : '') + '" data-a="tmode" data-v="dark">Scuro</button>' +
+        '<button class="chip' + (!dark ? ' on' : '') + '" data-a="tmode" data-v="light">Chiaro</button></div>' +
+        '<div class="chk">Colore sfondo <input type="color" id="tcol" value="' + (th.bg || (dark ? '#0e2640' : '#f4f8fc')) + '"> ' +
+        '<button class="chip" data-a="tmode" data-v="reset">Predefinito</button></div></div>';
+    }
     _click(e) {
       const t = e.target.closest('[data-a]');
       if (!t) return;
       const s = this._s, a = t.dataset.a, v = t.dataset.v;
       if (a === 'export') { this._exportXl(); return; }
+      if (a === 'tpanel') { s.tpanel = !s.tpanel; this._render(); return; }
+      if (a === 'tmode') { const th = this._th(); if (v === 'reset') delete th.bg; else th.mode = v; ls.set('iac_theme', th); this._render(); return; }
       if (a === 'tab') { s.tab = v; this._render(); }
       else if (a === 'mk') { s.mk = v; this._render(); }
       else if (a === 'car') { s.car = v; ls.set('iac_car', v); this._render(); }
@@ -765,7 +791,8 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
         }
       }
       const _sc = (this._r.querySelector('.w') || { scrollTop: 0 }).scrollTop;
-      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="title"><span class="gtitle"><ha-icon icon="mdi:car" style="--mdc-icon-size:28px;color:#fb923c;vertical-align:-4px;margin-right:6px"></ha-icon>Garage Auto</span>' + '<div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + '</div></div>' + '<div class="side">' + (this._img(s.car) ? '<img class="carimg" src="' + this._img(s.car) + '">' : '') + '<button class="swbtn2" data-a="swcar" title="Cambia auto"><ha-icon icon="mdi:swap-horizontal"></ha-icon><span>Cambia Auto</span></button></div></div>' + inner + (s.addPop ? '<div class="apop"><div class="apt">Aggiungi<button class="apx" data-a="addpop">×</button></div><div class="apg">' + ['fuel','maint','due','exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div><button class="btn" data-a="open" data-v="addcar" style="width:100%;margin-top:8px"><ha-icon icon="mdi:car-plus"></ha-icon>Nuova auto</button></div>' : '') + (s.alertUid ? '<div class="apop"><div class="apt">Già fatta?</div><div class="apgs"><button class="btn main" data-a="alertdone" data-u="' + s.alertUid + '">Sì, già fatta</button><button class="btn" data-a="alertclose">Non ancora</button></div></div>' : '') + '</div></ha-card>';
+      const th = this._th(); const thc = (th.mode === 'light' ? 'light ' : '') + (th.bg ? 'custom' : ''); const ths = th.bg ? '--iac-bg:' + th.bg + ';--iac-fg:' + this._fg(th.bg) + ';' : '';
+      this._r.innerHTML = '<style>' + CSS + '</style><ha-card class="' + thc + '" style="' + ths + '"><div class="w"><div class="head"><div class="title"><span class="gtitle"><ha-icon icon="mdi:car" style="--mdc-icon-size:28px;color:#fb923c;vertical-align:-4px;margin-right:6px"></ha-icon>Garage Auto</span>' + '<div style="font-size:10px;letter-spacing:.06em;text-transform:none;color:#8fc3e6;font-weight:600;margin-top:2px">v' + VERSIONE + ' <button class="gear" data-a="tpanel" title="Aspetto"><ha-icon icon="mdi:cog"></ha-icon></button></div></div>' + '<div class="side">' + (this._img(s.car) ? '<img class="carimg" src="' + this._img(s.car) + '">' : '') + '<button class="swbtn2" data-a="swcar" title="Cambia auto"><ha-icon icon="mdi:swap-horizontal"></ha-icon><span>Cambia Auto</span></button></div></div>' + (s.tpanel ? this._tpanel() : '') + inner + (s.addPop ? '<div class="apop"><div class="apt">Aggiungi<button class="apx" data-a="addpop">×</button></div><div class="apg">' + ['fuel','maint','due','exp'].map(k => '<button class="btn' + (k === 'fuel' ? ' main' : '') + '" data-a="open" data-v="' + k + '"><ha-icon icon="' + TYPES[k].i + '"></ha-icon>' + TYPES[k].n + '</button>').join('') + '</div><button class="btn" data-a="open" data-v="addcar" style="width:100%;margin-top:8px"><ha-icon icon="mdi:car-plus"></ha-icon>Nuova auto</button></div>' : '') + (s.alertUid ? '<div class="apop"><div class="apt">Già fatta?</div><div class="apgs"><button class="btn main" data-a="alertdone" data-u="' + s.alertUid + '">Sì, già fatta</button><button class="btn" data-a="alertclose">Non ancora</button></div></div>' : '') + '</div></ha-card>';
       if (this._r.querySelector('.w')) this._r.querySelector('.w').scrollTop = _sc;
       if (this._s.form && this._s.form.type === 'km') { const ki = this._r.querySelector('input[name="km"]'); if (ki) { ki.focus(); ki.select(); } }
     }
