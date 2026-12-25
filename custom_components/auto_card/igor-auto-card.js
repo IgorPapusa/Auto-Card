@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.25';
+  const VERSIONE = '1.26';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -83,8 +83,9 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .chip.on{background:#fb923c;border-color:#fb923c;color:#1b1206}
 .tab{border-radius:10px;font-size:12px;padding:6px 10px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}
+.tspace,.tcamb{display:none}
 input[type=date]::-webkit-calendar-picker-indicator{display:none}
-@container (min-width:900px){.tabs{width:50%;margin-right:auto}.tab{padding:9px 10px;font-size:13px}.fsplit{max-width:50%;margin:0 auto}}
+@container (min-width:900px){.tabs{width:50%;margin-right:auto;grid-template-columns:repeat(4,1fr)}.tspace{display:block}.tcamb{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-color:#34d399;background:linear-gradient(135deg,#6ee7b7,#10b981);color:#06281c;font-weight:800;box-shadow:0 3px 10px rgba(16,185,129,.3)}.swbtn2{display:none}.tab{padding:9px 10px;font-size:13px}.fsplit{max-width:50%;margin:0 auto}}
 .cw{display:none}
 @container (min-width:900px){.cw{display:block}.statch{display:none}}
 .tab{white-space:nowrap;text-align:center;min-width:0}
@@ -132,7 +133,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
 .pane-l,.pane-r{min-width:0}
 @media(min-width:720px){.w{padding:20px}.big{font-size:42px}}
 @container (min-width:560px){.w{padding:22px}.big{font-size:46px}.grid2{grid-template-columns:repeat(3,1fr)}.btns{grid-template-columns:repeat(4,1fr)}.hero{padding:22px}}
-@container (min-width:900px){.w{padding:26px}.big{font-size:52px}.split{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.pane-l .grid2{grid-template-columns:repeat(4,1fr)}.pane-r .btns{grid-template-columns:1fr 1fr}}
+@container (min-width:900px){.w{padding:18px 26px 26px}.head{margin-top:-10px;margin-bottom:4px}.carimg{height:120px}.side{margin:-26px 0 -6px 8px}.big{font-size:52px}.split{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.pane-l .grid2{grid-template-columns:repeat(4,1fr)}.pane-r .btns{grid-template-columns:1fr 1fr}}
 @media(min-width:720px){ha-card{display:flex;flex-direction:column;height:calc(100dvh - 110px);max-height:calc(100dvh - 110px);overflow:hidden}.w{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
 `;
 
@@ -758,7 +759,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
           const st = this._stats(s.car);
           inner = '<div class="chips">' + '' + (s.form ? '' : '<button class="chip addcar" data-a="open" data-v="addcar">+ Auto</button>') + (s.form ? '' : '<button class="chip addtop" data-a="addpop">+ Aggiungi</button>') + '</div>';
           if (s.form) inner += this._formHtml(s.car, st);
-          else inner += '<div class="tabs">' + TABS.map(t => { const tc = { home: '#2dd4bf', fuel: '#fb923c', maint: '#facc15', due: '#f87171', exp: '#a78bfa', stat: '#38bdf8' }[t[0]]; return '<button class="tab' + (s.tab === t[0] ? ' on' : '') + '" style="' + (s.tab === t[0] ? 'background:' + tc + ';border-color:' + tc + ';color:#0b1b2b' : 'border-color:' + tc + ';color:' + tc) + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + this._body(s.car, st);
+          else { const tb = t => { const tc = { home: '#2dd4bf', fuel: '#fb923c', maint: '#facc15', due: '#f87171', exp: '#a78bfa', stat: '#38bdf8' }[t[0]]; return '<button class="tab' + (s.tab === t[0] ? ' on' : '') + '" style="' + (s.tab === t[0] ? 'background:' + tc + ';border-color:' + tc + ';color:#0b1b2b' : 'border-color:' + tc + ';color:' + tc) + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }; inner += '<div class="tabs">' + TABS.slice(0, 3).map(tb).join('') + '<div class="tspace"></div>' + TABS.slice(3).map(tb).join('') + '<button class="tab tcamb" data-a="swcar" title="Cambia auto"><ha-icon icon="mdi:swap-horizontal" style="--mdc-icon-size:16px;vertical-align:-3px"></ha-icon> Cambia Auto</button></div>' + this._body(s.car, st); }
         }
       }
       const _sc = (this._r.querySelector('.w') || { scrollTop: 0 }).scrollTop;
