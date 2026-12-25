@@ -2,7 +2,7 @@
 // Storico nel Calendario locale (config: calendar, default calendar.auto). Ogni voce è un evento "tutto il giorno"
 // con i dati in JSON nella descrizione. La card legge e scrive via websocket e si aggiorna da sola.
 (() => {
-  const VERSIONE = '1.16';
+  const VERSIONE = '1.17';
   const TYPES = {
     fuel: { n: 'Rifornimento', i: 'mdi:gas-station', c: '#fb923c' },
     maint: { n: 'Manutenzione', i: 'mdi:wrench', c: '#60a5fa' },
@@ -80,6 +80,7 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 .tab{border-radius:10px;font-size:12px;padding:6px 10px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}
 input[type=date]::-webkit-calendar-picker-indicator{display:none}
+@container (min-width:900px){.tab{padding:14px 10px;font-size:14px}.fsplit{max-width:50%;margin:0 auto}}
 .tab{white-space:nowrap;text-align:center;min-width:0}
 .tab.on{background:rgba(96,165,250,.22);border-color:#60a5fa;color:#fff}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 14px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(255,255,255,.03) 70%);border:1px solid rgba(148,190,230,.2);margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -259,6 +260,41 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       const pr = (this._c.first || ['S-Max']).map(nz);
       const rank = c => { const i = pr.indexOf(nz(c)); return i < 0 ? 999 : i; };
       return [...set].sort((a, b) => rank(a) - rank(b));
+    }
+    _chart(car) {
+      const today = ymd(new Date());
+      const mode = this._s.chart || 'month';
+      const it = this._s.items.filter(x => x.car === car && x.date <= today);
+      const fuel = it.filter(x => x.t === 'fuel' && x.km && x.l).sort((a, b) => a.km - b.km);
+      const keyOf = d => mode === 'year' ? d.slice(0, 4) : d.slice(0, 7);
+      const keys = [];
+      if (mode === 'year') {
+        const ys = it.map(x => +x.date.slice(0, 4));
+        const y0 = ys.length ? Math.min(...ys) : +today.slice(0, 4);
+        for (let y = y0; y <= +today.slice(0, 4); y++) keys.push(String(y));
+      } else {
+        const d = parseYmd(today); d.setDate(1);
+        for (let i = 11; i >= 0; i--) keys.push(ymd(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7));
+      }
+      const agg = {};
+      keys.forEach(k => { agg[k] = { eur: 0, l: 0, km: null, cons: null }; });
+      it.forEach(x => { const k = keyOf(x.date); if (agg[k] && x.eur) agg[k].eur += x.eur; });
+      fuel.forEach(f => { const k = keyOf(f.date); if (agg[k]) { agg[k].l += f.l; agg[k].km = f.km; } });
+      let lastKm = null;
+      keys.forEach(k => { const a = agg[k]; if (a.km != null) { if (lastKm != null && a.km > lastKm && a.l > 0) a.cons = a.l * 100 / (a.km - lastKm); lastKm = a.km; } });
+      const maxE = Math.max(1, ...keys.map(k => agg[k].eur));
+      const cols = keys.map(k => {
+        const a = agg[k], h = Math.round(a.eur / maxE * 100);
+        const lab = mode === 'year' ? k : parseYmd(k + '-01').toLocaleDateString('it-IT', { month: 'short' });
+        return '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">' +
+          '<div style="font-size:10px;color:#8fc3e6;margin-bottom:3px">' + (a.cons != null ? fN(a.cons, 1) : '–') + '</div>' +
+          '<div title="' + fEur(a.eur) + '" style="width:100%;max-width:38px;height:' + h + '%;min-height:' + (a.eur ? 3 : 0) + 'px;background:linear-gradient(180deg,#fdba74,#f97316);border-radius:6px 6px 0 0"></div>' +
+          '<div style="font-size:10px;color:#cfe0f5;margin-top:4px">' + lab + '</div></div>';
+      }).join('');
+      const btn = (v, t) => '<button class="chip" style="font-size:11px;padding:4px 9px;' + (mode === v ? 'background:#fb923c;color:#1b1206' : '') + '" data-a="chartmode" data-v="' + v + '">' + t + '</button>';
+      return '<div class="sec" style="display:flex;align-items:center;gap:8px">Consumo e costo<span style="margin-left:auto;display:flex;gap:6px">' + btn('month', 'Mensile') + btn('year', 'Annuale') + '</span></div>' +
+        '<div class="empty" style="font-size:11px;margin-bottom:6px">Barre: costo totale · numero sopra: consumo L/100 km (stima)</div>' +
+        '<div style="display:flex;align-items:flex-end;gap:4px;height:220px;padding:6px 2px 0">' + cols + '</div>';
     }
     _stats(car) {
       const it = this._s.items.filter(x => x.car === car);
@@ -478,6 +514,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
       if (a === 'tab') { s.tab = v; this._render(); }
       else if (a === 'mk') { s.mk = v; this._render(); }
       else if (a === 'car') { s.car = v; ls.set('iac_car', v); this._render(); }
+      else if (a === 'chartmode') { this._s.chart = v; this._render(); }
       else if (a === 'swcar') { const cl = this._cars(); if (cl.length > 1) { const i = cl.indexOf(s.car); s.car = cl[(i + 1) % cl.length]; ls.set('iac_car', s.car); this._render(); } }
       else if (a === 'open') { s.addPop = false; this._openForm({ type: v, err: '' }); }
       else if (a === 'addpop') { s.addPop = !s.addPop; this._render(); }
@@ -630,10 +667,8 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
           '<div class="tile"><div class="lbl">Costo medio</div><div class="v">' + (st.eurL ? fN(st.eurL, 3) + ' €/L' : '–') + '</div><div class="s">carburante</div></div>' +
           '<div class="tile"><div class="lbl">Spesa del mese</div><div class="v">' + fEur(st.month) + '</div><div class="s">tutte le voci</div></div>' +
           '<div class="tile"><div class="lbl">Spesa dell\'anno</div><div class="v">' + fEur(st.year) + '</div><div class="s">tutte le voci</div></div>' + this._fuelTiles(st) + this._extraTiles(st) + '</div>' +
-          '</div><div class="pane-r">' +
-          
           '<div class="sec">Excel</div><button class="btn" style="width:100%" data-a="export"><ha-icon icon="mdi:microsoft-excel"></ha-icon>Esporta Excel</button>' +
-          '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div></div>';
+          '<div class="empty" data-xl style="text-align:center;font-size:11px;margin-top:10px' + (this._s.xl && !this._s.xl.ok ? ';color:#f87171' : '') + '">' + esc(this._xlText()) + '</div></div><div class="pane-r">' + this._chart(this._s.car) + '</div></div>';
       }
       if (s.tab === 'stat') return this._statBody(st);
       const list = st.it.filter(x => x.t === s.tab);
@@ -674,7 +709,7 @@ input[type=date]::-webkit-calendar-picker-indicator{display:none}
         else if (!cars.length) inner = '<div class="msg">Nessuna auto registrata. Aggiungi la prima per iniziare.</div><div style="height:8px"></div><button class="btn main" style="width:100%" data-a="open" data-v="addcar"><ha-icon icon="mdi:car-plus"></ha-icon>Aggiungi auto</button>';
         else {
           const st = this._stats(s.car);
-          inner = '<div class="chips">' + '' + '<button class="chip addcar" data-a="open" data-v="addcar">+ Auto</button>' + (s.form ? '' : '<button class="chip addtop" data-a="addpop">+ Aggiungi</button>') + '</div>';
+          inner = '<div class="chips">' + '' + (s.form ? '' : '<button class="chip addcar" data-a="open" data-v="addcar">+ Auto</button>') + (s.form ? '' : '<button class="chip addtop" data-a="addpop">+ Aggiungi</button>') + '</div>';
           if (s.form) inner += this._formHtml(s.car, st);
           else inner += '<div class="tabs">' + TABS.map(t => { const tc = { home: '#2dd4bf', fuel: '#fb923c', maint: '#facc15', due: '#f87171', exp: '#a78bfa', stat: '#38bdf8' }[t[0]]; return '<button class="tab' + (s.tab === t[0] ? ' on' : '') + '" style="' + (s.tab === t[0] ? 'background:' + tc + ';border-color:' + tc + ';color:#0b1b2b' : 'border-color:' + tc + ';color:' + tc) + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + this._body(s.car, st);
         }
